@@ -1,0 +1,50 @@
+import asyncio
+import socket
+
+# 4장 73p: dnscan 기반 주요 서브도메인 단어 목록
+COMMON_SUBDOMAINS = [
+    "www", "mail", "dev", "test", "admin", "api",
+    "stage", "auth", "portal", "internal", "ftp", "db",
+]
+
+
+def check_zone_transfer(domain: str) -> None:
+    """AXFR 점검 (4장 65p): 실제 전송은 하지 않고 IP 확인 + 권장 명령어만 안내"""
+    print(f"[*] '{domain}' DNS Zone Transfer (AXFR) 점검 중...")
+    try:
+        print(f"    [+] 주 도메인 IP: {socket.gethostbyname(domain)}")
+        print(f"    [i] 권장 명령어: host -l {domain} ns1.nameserver.com\n")
+    except socket.gaierror:
+        print(f"    [-] '{domain}' IP 해독 실패\n")
+
+
+async def resolve(fqdn: str) -> tuple[str, str | None]:
+    """블로킹 DNS 조회를 스레드로 넘겨 비동기처럼 실행"""
+    try:
+        return fqdn, await asyncio.to_thread(socket.gethostbyname, fqdn)
+    except socket.gaierror:
+        return fqdn, None
+
+
+async def brute_force(domain: str, wordlist: list[str]) -> list[tuple[str, str]]:
+    """4장 67-73p: 사전 대입으로 활성 서브도메인 탐색"""
+    print(f"[*] '{domain}' 비동기 사전 대입 시작 ({len(wordlist)}개)...")
+    results = await asyncio.gather(*(resolve(f"{w}.{domain}") for w in wordlist))
+    return [(d, ip) for d, ip in results if ip]
+
+
+def main() -> None:
+    domain = input("정탐할 도메인 (예: example.com): ").strip() or "google.com"
+
+    check_zone_transfer(domain)
+    found = asyncio.run(brute_force(domain, COMMON_SUBDOMAINS))
+
+    print("=" * 41)
+    print(f"🎯 탐색 완료: 활성 서브도메인 {len(found)}개")
+    print("=" * 41)
+    for fqdn, ip in found:
+        print(f"[+] {fqdn:<25} -> IP: {ip}")
+
+
+if __name__ == "__main__":
+    main()
