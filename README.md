@@ -1,2 +1,2 @@
 - [Offensive-Security-Using-Python](https://github.com/PacktPublishing/Offensive-Security-Using-Python)
-- [PortSwigger](https://portswigger.net/)
+- [PortSwigger: 이론과 실습 사이트](https://portswigger.net/)
